@@ -1,4 +1,6 @@
 
+Все представленные юзерскрипты используются с помощью расширений для браузера, типа Tampermonkey ([подробнее](https://www.tampermonkey.net/))
+
 # Tetris Inventory - Тетрис-инвентарь (из PoE, Diablo и т.п.)
 
 ![](https://raw.githubusercontent.com/Lizardeon/LongStoryShort_extensions/refs/heads/main/TetrisInventory.png)
