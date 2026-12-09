@@ -4,6 +4,8 @@
 // @version      1.4
 // @description  Нажмите "К" у заклинания для концентрации
 // @match        https://longstoryshort.app/characters/digital/*
+// @downloadURL  https://github.com/Lizardeon/LongStoryShort_extensions/raw/refs/heads/main/LongStoryShort-Concentration_Tracker.user.js
+// @updateURL    https://github.com/Lizardeon/LongStoryShort_extensions/raw/refs/heads/main/LongStoryShort-Concentration_Tracker.user.js
 // @grant        none
 // ==/UserScript==
 
