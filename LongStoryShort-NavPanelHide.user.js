@@ -5,6 +5,8 @@
 // @description  Прячет верхнюю навигацию Long Story Short; при наведении курсора к верхнему краю она плавно выезжает вниз, при уходе курсора — плавно убирается вверх.
 // @author       lead
 // @match        https://longstoryshort.app/*
+// @downloadURL  https://github.com/Lizardeon/LongStoryShort_extensions/raw/refs/heads/main/LongStoryShort-NavPanelHide.user.js
+// @updateURL    https://github.com/Lizardeon/LongStoryShort_extensions/raw/refs/heads/main/LongStoryShort-NavPanelHide.user.js
 // @run-at       document-start
 // @grant        none
 // @noframes
