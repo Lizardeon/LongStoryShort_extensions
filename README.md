@@ -84,3 +84,14 @@ desc:
 При нажатии на "К" отмечает концентрацию на заклинании... и всё... и если кликнуть концентрацию по другому заклинанию, то отметка снимается с прошлого заклинания.
 
 [Скачать](https://github.com/Lizardeon/LongStoryShort_extensions/raw/refs/heads/main/LongStoryShort-Concentration_Tracker.user.js)
+
+---
+
+# NavPanelHide
+
+![](https://raw.githubusercontent.com/Lizardeon/LongStoryShort_extensions/refs/heads/main/NavPanelHide.png)
+
+Прячет навигационную панель... И всё.
+
+[Скачать](https://github.com/Lizardeon/LongStoryShort_extensions/raw/refs/heads/main/LongStoryShort-NavPanelHide.user.js)
+
