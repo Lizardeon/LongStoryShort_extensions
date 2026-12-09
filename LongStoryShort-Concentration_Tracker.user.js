@@ -2,7 +2,7 @@
 // @name         LongStoryShort - Concentration Tracker
 // @namespace    http://tampermonkey.net/
 // @version      1.4
-// @description  "К" для концентрации
+// @description  Нажмите "К" у заклинания для концентрации
 // @match        https://longstoryshort.app/characters/digital/*
 // @grant        none
 // ==/UserScript==
