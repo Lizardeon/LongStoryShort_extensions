@@ -6,6 +6,8 @@
 // @author       Lizardeon & DSHarness
 // @match        *://longstoryshort.app/characters/*
 // @match        *://*.longstoryshort.app/characters/*
+// @downloadURL  https://github.com/Lizardeon/LongStoryShort_extensions/raw/refs/heads/main/LongStoryShort-Tetris_Inventory.user.js
+// @updateURL    https://github.com/Lizardeon/LongStoryShort_extensions/raw/refs/heads/main/LongStoryShort-Tetris_Inventory.user.js
 // @run-at       document-idle
 // @noframes
 // ==/UserScript==
