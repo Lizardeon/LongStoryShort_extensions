@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LSS · Инвентарь-тетрис
 // @namespace    https://longstoryshort.app/
-// @version      5.3.3
+// @version      5.3.4
 // @description  Превращает раздел «Снаряжение» листа персонажа Long Story Short в инвентарь-тетрис: бумажная кукла, сетка, перетаскивание, поворот, встроенные иконки и картинки предметов.
 // @author       Lizardeon & DSHarness
 // @match        *://longstoryshort.app/characters/*
@@ -150,7 +150,9 @@
   const ICON_NAMES = ICONS.map(icon => icon[0]);
   const DEFAULT_ICON = 'package';
 
-  function svg(name) {
+  // Поворот самой иконки задаёт обёртка .art-box (см. artHtml), поэтому
+  // параметр rot здесь нужен только для совместимости вызовов.
+  function svg(name, rot) {
     const key = iconBodies[name] ? name : DEFAULT_ICON;
     const body = iconBodies[key] || '';
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" ' +
@@ -387,13 +389,22 @@
 
   // Иконка или картинка предмета. При ошибке загрузки картинки обработчик
   // в bindArtFallback() подменит её встроенной SVG-иконкой.
-  function artHtml(it, cls) {
-    const c = 'art' + (cls ? ' ' + cls : '');
+  //
+  // rot — предмет повёрнут клавишей R. Картинку при этом разворачиваем на 90°
+  // в коробке, у которой стороны заранее поменяны местами: длинная сторона
+  // предмета ложится вдоль длинной стороны плитки. Так изображение заполняет
+  // плитку как до поворота и ничего не обрезается (overflow:hidden у .tile).
+  // Размеры коробки .art-box проставляет applyArtRotate() при рендере;
+  // без этого работают запасные правила из CSS.
+  function artHtml(it, cls, rot) {
     if (it && it.img) {
-      return `<img class="${c}" src="${esc(it.img)}" alt="" loading="lazy" decoding="async" ` +
+      const c = 'art' + (cls ? ' ' + cls : '') + (rot ? ' rot' : '');
+      const img = `<img class="${c}" src="${esc(it.img)}" alt="" loading="lazy" decoding="async" ` +
         `referrerpolicy="no-referrer" draggable="false" data-fb-icon="${esc(it.icon || DEFAULT_ICON)}">`;
+      return rot ? `<span class="art-box">${img}</span>` : img;
     }
-    return svg(it ? it.icon : DEFAULT_ICON);
+    const icon = svg(it ? it.icon : DEFAULT_ICON, !!rot);
+    return rot ? `<span class="art-box">${icon}</span>` : icon;
   }
 
   /* =========================================================================
@@ -1614,6 +1625,12 @@
   .slot-item:active{ cursor:grabbing; }
   .slot-item svg{ width:100%; height:100%; }
   .slot-item .art{ width:100%; height:100%; object-fit:contain; padding:2px; }
+  /* Повёрнутый предмет (R): картинка тоже разворачивается на 90°.
+     В слоте куклы за размеры отвечает не плитка, а сам слот, поэтому
+     коробка .art-box здесь просто растягивается на весь слот. */
+  .slot-item .art-box{ display:flex; align-items:center; justify-content:center; width:100%; height:100%; }
+  .slot-item .art-box > svg{ width:100%; height:100%; transform:rotate(90deg); }
+  .slot-item .art-box > .art{ width:100%; height:100%; object-fit:contain; padding:2px; transform:rotate(90deg); }
   .slot-item:hover{ color: var(--accent); }
   .slot-item.dragging{ opacity:.3; }
 
@@ -1665,7 +1682,26 @@
   .tile.wide svg{ width:52%; height:52%; }
   .tile.wide .art{ padding:2px; }
   .tile[data-big="1"] .art{ padding:2px; }
-  .tile .qty{
+  /* Повёрнутый предмет (R): картинка разворачивается на 90° вместе с предметом
+     и сохраняет тот же размер, что и до поворота.
+
+     Просто повесить rotate на саму картинку нельзя: у .tile стоит
+     overflow:hidden, и после поворота содержимое вылезает за узкую плитку
+     (46×146) и обрезается. Поэтому картинку оборачиваем в .art-box, у
+     которой стороны заранее поменяны местами (width = высота плитки,
+     height = ширина плитки). После поворота содержимого коробка «встаёт»
+     ровно по плитке. Точные пиксели ставит applyArtRotate(); здесь — запасной
+     вариант на случай, если замер не удался. */
+  .tile .art-box{
+    display:flex; align-items:center; justify-content:center;
+    flex:none; width:100%; height:100%;
+  }
+  .tile .art-box > svg, .tile .art-box > .art{
+    flex:none; transform:rotate(90deg);
+  }
+  .tile .art-box > svg{ width:64%; height:64%; opacity:.92; }
+  .tile.wide .art-box > svg{ width:52%; height:52%; }
+  .tile .art-box > .art{ width:100%; height:100%; object-fit:contain; padding:2px; }  .tile .qty{
     position:absolute; right:2px; bottom:1px;
     font-family:var(--font-ui); font-size:9px; line-height:1.4;
     background: var(--ink); color: var(--paper); border-radius:3px; padding:0 3px;
@@ -1695,6 +1731,9 @@
   }
   .ghost svg{ width:64%; height:64%; }
   .ghost .art{ width:100%; height:100%; object-fit:contain; padding:4px; }
+  .ghost .art-box{ display:flex; align-items:center; justify-content:center; flex:none; width:100%; height:100%; }
+  .ghost .art-box > svg{ width:64%; height:64%; transform:rotate(90deg); }
+  .ghost .art-box > .art{ width:100%; height:100%; object-fit:contain; padding:4px; transform:rotate(90deg); }
   .ghost .qty{
     position:absolute; right:2px; bottom:1px;
     font-family:var(--font-display); font-size:9.5px; line-height:1.4;
@@ -1711,6 +1750,9 @@
   .spill .tile{ position:relative; width:34px; height:34px; border-color:var(--bad); }
   .spill .tile svg{ width:70%; height:70%; }
   .spill .tile .art{ width:100%; height:100%; object-fit:contain; padding:2px; }
+  .spill .tile .art-box{ display:flex; align-items:center; justify-content:center; width:100%; height:100%; }
+  .spill .tile .art-box > svg{ width:70%; height:70%; transform:rotate(90deg); }
+  .spill .tile .art-box > .art{ width:100%; height:100%; object-fit:contain; padding:2px; transform:rotate(90deg); }
   .spill .lbl{ letter-spacing:.05em; }
 
   .foot{
@@ -1919,6 +1961,9 @@
   .m-item-head .ic{ width:40px; height:40px; flex:none; color:var(--ink); }
   .m-item-head .ic svg{ width:100%; height:100%; }
   .m-item-head .ic .art{ width:100%; height:100%; object-fit:contain; }
+  .m-item-head .ic .art-box{ display:flex; align-items:center; justify-content:center; width:100%; height:100%; }
+  .m-item-head .ic .art-box > svg{ width:100%; height:100%; transform:rotate(90deg); }
+  .m-item-head .ic .art-box > .art{ width:100%; height:100%; object-fit:contain; transform:rotate(90deg); }
 
   .toast{
     position:fixed; left:50%; bottom:26px; transform: translate(-50%, 12px);
@@ -2139,9 +2184,47 @@
     const big = d.w * d.h >= 6 ? ' data-big="1"' : '';
     const wide = d.w > d.h ? ' wide' : '';
     return `<div class="tile${wide}" data-item="${it.id}" data-source="bag" style="${tileStyle(it)}"${big} title="${esc(it.name)}">` +
-      artHtml(it) +
+      artHtml(it, null, it.rot) +
       (d.w * d.h >= 2 ? `<span class="nm">${esc(it.name)}</span>` : '') +
       `</div>`;
+  }
+
+  // Насколько картинка заполняет коробку. svg-иконки рисуются с полями (64%,
+  // а у «широких» — 52%), картинки занимают всю площадь через object-fit:contain.
+  function artFill(tile, el) {
+    if (el && el.tagName === 'SVG') return tile.classList.contains('wide') ? 0.52 : 0.64;
+    return 1;
+  }
+
+  // Коробка повёрнутой картинки (.art-box) получает стороны плитки наоборот,
+  // в пикселях: ширину = высоте плитки, высоту = ширине. Плитка после R уже
+  // переставлена (3×1 → 1×3), поэтому после rotate(90deg) картинка ложится
+  // вдоль плитки и занимает ровно столько же места, сколько занимала до
+  // поворота, — не «сжимается».
+  //
+  // Раньше здесь считались проценты от узкой плитки 1×3 (46×146), и иконка
+  // выходила 29×93 вместо нормальной — предмет визуально уменьшался.
+  // Рамка-вместилище — .tile в сетке или .ghost при перетаскивании.
+  function applyArtRotate(tile) {
+    if (!tile || !tile.classList) return;
+    const holder = tile.querySelector('.art-box');
+    if (!holder) return;
+    const inner = holder.querySelector('svg, .art');
+    const fill = artFill(tile, inner);
+    const ts = getComputedStyle(tile);
+    const tw = tile.clientWidth - (parseFloat(ts.paddingLeft) || 0) - (parseFloat(ts.paddingRight) || 0) -
+      (parseFloat(ts.borderLeftWidth) || 0) - (parseFloat(ts.borderRightWidth) || 0);
+    const th = tile.clientHeight - (parseFloat(ts.paddingTop) || 0) - (parseFloat(ts.paddingBottom) || 0) -
+      (parseFloat(ts.borderTopWidth) || 0) - (parseFloat(ts.borderBottomWidth) || 0);
+    if (!(tw > 0) || !(th > 0)) return;
+    // стороны наоборот: после поворота содержимое встанет ровно по рамке
+    holder.style.width = Math.round(th * fill) + 'px';
+    holder.style.height = Math.round(tw * fill) + 'px';
+  }
+
+  function applyArtRotateAll() {
+    if (!shadow) return;
+    shadow.querySelectorAll('.tile').forEach(applyArtRotate);
   }
 
   function render() {
@@ -2168,7 +2251,7 @@
       return `<div class="slot${it ? ' filled' : ''}" data-slot="${s.key}" ` +
         `style="grid-column:${s.col};grid-row:${s.row}">` +
         (it
-          ? `<button type="button" class="slot-item" data-item="${it.id}" data-source="equip" data-slotkey="${s.key}" title="${esc(it.name)}">${artHtml(it)}</button>`
+          ? `<button type="button" class="slot-item" data-item="${it.id}" data-source="equip" data-slotkey="${s.key}" title="${esc(it.name)}">${artHtml(it, null, it.rot)}</button>`
           : `<span class="slot-label">${s.label}</span>`) +
         `</div>`;
     }).join('');
@@ -2186,7 +2269,7 @@
     if (spilled.length) {
       spillEl.classList.add('on');
       spillEl.innerHTML = `<span class="lbl">Не влезает:</span>` + spilled.map(it =>
-        `<div class="tile" data-item="${it.id}" data-source="bag" data-spill="1" title="${esc(it.name)}">${artHtml(it)}` +
+        `<div class="tile" data-item="${it.id}" data-source="bag" data-spill="1" title="${esc(it.name)}">${artHtml(it, null, it.rot)}` +
         `</div>`).join('');
     } else {
       spillEl.classList.remove('on');
@@ -2200,6 +2283,9 @@
         ? '<b>Контейнер пуст</b><br>Перетащите сюда предметы из сумки или добавьте новые.'
         : '<b>Пока пусто</b><br>Вставьте YAML из блока «Снаряжение» или добавьте предметы вручную.<div><button class="btn primary" data-act="paste">Вставить текст</button></div>';
     }
+
+    // размеры повёрнутых картинок — после вставки в DOM, иначе clientWidth = 0
+    applyArtRotateAll();
   }
 
   /* =========================================================================
@@ -2217,7 +2303,14 @@
       const tpl = document.createElement('template');
       tpl.innerHTML = svg(icon);
       const node = tpl.content.firstChild;
-      if (node) img.replaceWith(node);
+      if (node) {
+        // поворот теперь живёт в обёртке .art-box: заменяем только картинку,
+        // поэтому повёрнутый предмет остаётся повёрнутым
+        const frame = img.closest('.tile, .ghost');
+        img.replaceWith(node);
+        // у svg-иконки другие поля — размеры повёрнутой картинки пересчитываем
+        if (frame) applyArtRotate(frame);
+      }
     }, true);
   }
 
@@ -2383,7 +2476,7 @@
     const d = dims({ w: drag.it.w, h: drag.it.h, rot: drag.rotated });
     const ghost = document.createElement('div');
     ghost.className = 'ghost';
-    ghost.innerHTML = artHtml(drag.it);
+    ghost.innerHTML = artHtml(drag.it, null, drag.rotated);
     // слой поверх страницы: внутри трансформированного слайда position:fixed «съезжает»
     (overlayRoot || document.body).appendChild(ghost);
     drag.ghost = ghost;
@@ -2394,10 +2487,26 @@
     if (tile) tile.classList.add('dragging');
   }
 
+  // Картинку в призраке держим в курсе поворота (R можно нажимать много раз).
+  // Перерисовываем содержимое призрака целиком: у повёрнутого предмета оно
+  // обёрнуто в .art-box, и просто переключить класс уже недостаточно.
+  function syncGhostArt() {
+    if (!drag || !drag.ghost) return;
+    drag.ghost.innerHTML = artHtml(drag.it, null, drag.rotated);
+    if (drag.rotated) {
+      // призрак — те же размеры, что у плитки, поэтому пересчёт общий
+      applyArtRotate(drag.ghost);
+    } else {
+      const holder = drag.ghost.querySelector('.art-box');
+      if (holder) { holder.style.width = ''; holder.style.height = ''; }
+    }
+  }
+
   function sizeGhost() {
     const d = dims({ w: drag.it.w, h: drag.it.h, rot: drag.rotated });
     drag.ghost.style.width = (d.w * cellPx + (d.w - 1) * CFG.gap) + 'px';
     drag.ghost.style.height = (d.h * cellPx + (d.h - 1) * CFG.gap) + 'px';
+    syncGhostArt();
   }
 
   function moveGhost(cx, cy) {
@@ -2803,7 +2912,7 @@
     const descMd = descMarkupToEdit(descMarkupOf(it));
     openModal(`
       <div class="m-item-head">
-        <div class="ic">${artHtml(it)}</div>
+        <div class="ic">${artHtml(it, null, it.rot)}</div>
         <div>
           <h3>${esc(it.name)}</h3>
           <div class="sub">${it.w}×${it.h}${it.wt ? ' · ' + fmtW(it.wt) + ' фнт' : ''}${it.isContainer ? ' · контейнер' : ''}${it.loc === 'equip' ? ' · надето' : ''}</div>
